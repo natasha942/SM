@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MITFEED — Polarisering & sociale mediers algoritmer</title>
+  <meta name="description" content="Et generisk undervisningssite om polarisering, algoritmer og feed-forskelle—med quizzer, feedtest, kommentarspor og løsninger." />
+  <style>
+    :root{
+      --bg: #f5f3ff;         /* lys lilla */
+      --bg2: #ffffff;
+      --text: #111827;
+      --muted: #4b5563;
+      --primary: #6d28d9;    /* dyb lilla */
+      --primary-600:#7c3aed;
+      --accent: #10b981;     /* grøn til succes */
+      --warn: #ef4444;       /* rød */
+      --card: #fafafa;
+      --border: #e5e7eb;
+      --shadow: 0 10px 25px rgba(0,0,0,0.08);
+      --radius: 14px;
+      --focus: #2563eb;
+    }
+    *{box-sizing:border-box}
+    html, body{
+      margin:0; padding:0; color:var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background:var(--bg)
+    }
+    a{color:var(--primary); text-decoration:none}
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{
+      outline:3px solid var(--focus); outline-offset:2px; border-radius:8px;
+    }
+    header{
+      position: sticky; top:0; z-index:50; background:rgba(255,255,255,0.85);
+      backdrop-filter:saturate(180%) blur(8px); border-bottom:1px solid var(--border);
+    }
+    .nav{
+      max-width:1100px; margin:0 auto; display:flex; align-items:center; gap:20px; padding:12px 20px;
+    }
+    .brand{font-weight:800; letter-spacing:0.2px}
+    nav{display:flex; flex-wrap:wrap; gap:12px}
+    nav a{
+      padding:8px 12px; border-radius:10px; color:#1f2937;
+    }
+    nav a.active{ background:var(--primary); color:white}
+    main{max-width:1100px; margin:0 auto; padding:24px}
+    section{display:none;}
+    section.active{display:block;}
+    /* Forside hero med billede */
+    .hero{
+      display:grid; grid-template-columns:1.1fr 0.9fr; gap:24px; align-items:stretch; padding:32px;
+      background:#ede9fe; border:1px solid var(--border); border-radius:var(--radius);
+    }
+    .hero h1{font-size:2rem; margin:0 0 10px 0}
+    .hero .stat{font-size:1.05rem; color:#111827; background:white; border:1px dashed var(--border); padding:14px; border-radius:10px}
+    .hero .source{ color:var(--muted); margin-top:8px}
+    .hero-img{
+      width:100%; height:100%; border-radius:var(--radius);
+      overflow:hidden; border:1px solid var(--border); background:#fff;
+    }
+    .hero-img img{
+      width:100%; height:100%; object-fit:cover; display:block;
+    }
+    .card{
+      background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow);
+      padding:18px; margin:14px 0;
+    }
+    h2{margin:8px 0 12px 0; font-size:1.6rem}
+    h3{margin:6px 0 8px 0; font-size:1.25rem}
+    .quiz-grid{display:grid; grid-template-columns:1fr; gap:14px}
+    .q{background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px}
+    .q p{margin:0 0 10px 0}
+    .options{display:flex; flex-wrap:wrap; gap:10px}
+    .opt{
+      display:flex; align-items:center; gap:8px; background:white; border:1px solid var(--border);
+      padding:10px 12px; border-radius:10px; cursor:pointer; user-select:none;
+      transition: border-color .15s, background .15s, box-shadow .15s;
+    }
+    .opt input{accent-color: var(--primary)}
+    .opt.selected{border-color:var(--primary); box-shadow:0 0 0 3px rgba(109,40,217,0.15)}
+    .opt:hover{background:#f9fafb}
+    button{
+      padding:10px 16px; border-radius:10px; border:1px solid var(--primary); background:var(--primary); color:white; cursor:pointer; font-weight:600;
+    }
+    button.secondary{background:white; color:var(--primary)}
+    .result{border-left:4px solid var(--accent); background:#ecfeff; padding:12px; border-radius:10px; margin-top:10px}
+    .result.warn{border-left-color:var(--warn); background:#fff1f2}
+    .feed-columns{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+    .post{background:white; border:1px solid var(--border); border-radius:14px; padding:12px}
+    .post .meta{font-size:0.9rem; color:var(--muted); margin-bottom:8px}
+    .post .content{font-size:1rem}
+    .feed-title{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px}
+    .tag{display:inline-block; font-size:0.78rem; background:#eef2ff; color:#3730a3; padding:4px 8px; border-radius:999px; border:1px solid #c7d2fe}
+    .scale-wrap{margin-top:14px}
+    .scale-labels{display:flex; justify-content:space-between; font-size:0.9rem; color:var(--muted)}
+    .scale{position:relative; height:10px; background:#e5e7eb; border-radius:999px; margin-top:8px}
+    .scale .dot{
+      position:absolute; top:-4px; width:18px; height:18px; border-radius:50%; background:var(--primary-600); border:2px solid white; box-shadow:0 4px 10px rgba(0,0,0,0.15)
+    }
+    .comment-form{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+    .comment-form .full{grid-column:1 / -1}
+    input, select, textarea{
+      width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); background:white; color:var(--text)
+    }
+    .comments{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px}
+    .comment{background:white; border:1px solid var(--border); border-radius:12px; padding:12px}
+    .comment .who{font-size:0.9rem; color:var(--muted)}
+    .note{font-size:0.9rem; color:var(--muted); margin-top:6px}
+    .solutions{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+    .sol h4{margin:4px 0 8px 0}
+    .footer{margin-top:18px; font-size:0.9rem; color:var(--muted)}
+    .actions{display:flex; gap:10px; flex-wrap:wrap}
+    .pill{display:inline-block; padding:6px 10px; border-radius:999px; background:#f3f4f6; border:1px solid var(--border); font-size:0.85rem; color:#374151}
+    .answers-summary{margin-top:10px; font-size:0.95rem}
+    .answers-summary li{margin:4px 0}
+    @media (max-width:900px){
+      .hero{grid-template-columns:1fr}
+      .feed-columns{grid-template-columns:1fr}
+      .comment-form{grid-template-columns:1fr}
+      .solutions{grid-template-columns:1fr}
+      .comments{grid-template-columns:1fr}
+      nav{overflow:auto}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav" role="navigation" aria-label="Hovednavigation">
+      <div class="brand">MITFEED</div>
+      <nav id="nav">
+        <a href="#forside" class="active">Forside</a>
+        <a href="#feed-quiz">Feed-quiz</a>
+        <a href="#statistik-quiz">Statistik-quiz</a>
+        <a href="#dreng-pige">Drenge vs. piger-feed</a>
+        <a href="#kommentarspor">Kommentarspor</a>
+        <a href="#losning">Løsning</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Vindue 1: Forside med billede -->
+    <section id="forside" class="active" aria-labelledby="forside-title">
+      <div class="hero">
+        <div>
+          <h1 id="forside-title">Ser vi den samme verden – eller bare hver vores feed?</h1>
+          <div class="stat">
+            62 % af danskerne bekymrer sig om, at algoritmer giver et skævt billede af virkeligheden.
+            <div class="source">(Kilde: DR Nyheder)</div>
+          </div>
+          <div class="actions" style="margin-top:12px">
+            <a class="pill" href="#feed-quiz">Start feed-test</a>
+            <a class="pill" href="#statistik-quiz">Tag statistik-quiz</a>
+            <a class="pill" href="#dreng-pige">Se drenge vs. pige-feed</a>
+            <a class="pill" href="#kommentarspor">Kommentér</a>
+            <a class="pill" href="#losning">Konkrete løsninger</a>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <h3>Hvorfor betyder det noget?</h3>
+            <p>Algoritmer viser det indhold, der fastholder vores opmærksomhed. Det kan gøre feeds meget forskellige – og skabe polarisering. Denne side er et generisk undervisningsværktøj, der kan bruges af alle.</p>
+            <p class="note">Brug som udgangspunkt for debat – ikke som hele sandheden.</p>
+          </div>
+        </div>
+        <div class="hero-img" aria-label="Illustration af ung person, der ser på sociale medier">
+          <!-- Udskift stien til dit eget billede -->
+          <img src="assets/hero.jpg" alt="Unge bruger sociale medier på laptop/telefon. Fokus på feedets indflydelse." />
+        </div>
+      </div>
+    </section>
+
+    <!-- Vindue 3: Feed-quiz -->
+    <section id="feed-quiz" aria-labelledby="feed-title">
+      <div class="card">
+        <h2 id="feed-title">Feed-quiz: Hvilken algoritme-boble lever du i?</h2>
+        <p>Svar på 10 spørgsmål. Til sidst får du en vurdering af, om dit feed mest ligner et pige-feed, et drenge-feed eller noget midt imellem.</p>
+        <div class="quiz-grid" id="feedQuiz">
+          <!-- Spørgsmålene (opt klasser for tydelig valgt-tilstand) -->
+          <div class="q">
+            <p><strong>Spørgsmål 1:</strong> Hvad dukker oftest op i din For You / Explore?</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="fq1" value="F"> Glow up, outfits, what I eat in a day</label>
+              <label class="opt"><input type="radio" name="fq1" value="M"> Gaming, fodbold, gym clips</label>
+              <label class="opt"><input type="radio" name="fq1" value="N"> Memes, blandet, random ting</label>
+            </div>
+          </div>
+          <div class="q">
+            <p><strong>Spørgsmål 2:</strong> Hvad klikker du oftest “like” på?</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="fq2" value="F"> Krop, beauty, relationer</label>
+              <label class="opt"><input type="radio" name="fq2" value="M"> Sport, konkurrencer, “grind”-motivation</label>
+              <label class="opt"><input type="radio" name="fq2" value="N"> Sjove klip, dyr, trends</label>
+            </div>
+          </div>
+          <div class="q">
+            <p><strong>Spørgsmål 3:</strong> Hvilken type creator ser du mest?</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="fq3" value="F"> Lifestyle / “that girl” / beauty creators</label>
+              <label class="opt"><input type="radio" name="fq3" value="M"> Provokerende influencers, debattører</label>
+              <label class="opt"><input type="radio" name="fq3" value="N"> Kreative, kunst, edits, blandet</label>
+            </div>
+          </div>
+          <div class="q">
+            <p><strong>Spørgsmål 4:</strong> Hvad får dig mest til at stoppe med at scrolle?</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="fq4" value="F"> Før/efter-billeder, transformations</label>
+              <label class="opt"><input type="radio" name="fq4" value="M"> Rants, drama, nogen der bliver roastet</label>
+              <label class="opt"><input type="radio" name="fq4" value="N"> Inspiration, sjove clips, random fakta</label>
+            </div>
+          </div>
+          <div class="q">
+            <p><strong>Spørgsmål 5:</strong> Hvilken følelse får du oftest efter at have scrollet?</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="fq5" value="F"> Usikker / sammenligner mig</label>
+              <label class="opt"><input type="radio" name="fq5" value="M"> Pumpet / klar til at “grinde”</label>
+              <label class="opt"><input type="radio" name="fq5" value="N"> Neutral / underholdt</label>
+            </div>
+          </div>
+          <div class="q">
+            <p><strong>Spørgsmål 6:</strong> Hvad kommenterer du oftest?</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="fq6" value="F"> Tips, råd om udseende/relations</label>
+              <label class="opt"><input type="radio" name="fq6" value="M"> Præstation, konkurrence, udfordring</label>
+              <label class="opt"><input type="radio" name="fq6" value="N"> Humor, random reaktioner</label>
+            </div>
+          </div>
+          <div class="q">
+            <p><strong>Spørgsmål 7:</strong> Hvad gemmer eller deler du oftest?</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="fq7" value="F"> Skønhedsrutiner, “glow up”, relationstips</label>
+              <label class="opt"><input type="radio" name="fq7" value="M"> Træningsprogram, gaming highlights</label>
+              <label class="opt"><input type="radio" name="fq7" value="N"> Fakta, kunst, blandede nyttige ting</label>
+            </div>
+          </div>
+          <div class="q">
+            <p><strong>Spørgsmål 8:</strong> Hvor mange timer er du ca. på sociale medier om dagen?</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="fq8" value="F"> 3+ timer, mest på Insta/TikTok</label>
+              <label class="opt"><input type="radio" name="fq8" value="M"> 3+ timer, mest på YouTube/gaming-relateret</label>
+              <label class="opt"><input type="radio" name="fq8" value="N"> 0–3 timer, lidt af hvert</label>
+            </div>
+          </div>
+          <div class="q">
+            <p><strong>Spørgsmål 9:</strong> Får du ofte vist indhold om konflikter og “os vs. dem”?</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="fq9" value="M"> Ja, meget</label>
+              <label class="opt"><input type="radio" name="fq9" value="F"> Mest drama/konflikter i relationer</label>
+              <label class="opt"><input type="radio" name="fq9" value="N"> Ikke så meget</label>
+            </div>
+          </div>
+          <div class="q">
+            <p><strong>Spørgsmål 10:</strong> Hvor bevidst er du om, hvad du liker og følger?</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="fq10" value="N"> Meget bevidst – jeg prøver at blande mit feed</label>
+              <label class="opt"><input type="radio" name="fq10" value="M"> Ikke så meget – liker bare det, jeg føler for</label>
+              <label class="opt"><input type="radio" name="fq10" value="N"> Jeg følger mest det, mine venner følger</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions" style="margin-top:8px">
+          <button id="feedSubmit">Se mit feed-resultat</button>
+          <button class="secondary" id="feedReset">Nulstil</button>
+        </div>
+
+        <div id="feedResult" class="result" style="display:none">
+          <h3 id="feedType">Dit feed er …</h3>
+          <p id="feedAdvice">—</p>
+          <div class="scale-wrap" aria-label="Visualisering af feed-placering">
+            <div class="scale-labels"><span>Feminint feed</span><span>Maskulint feed</span></div>
+            <div class="scale"><div class="dot" id="feedDot" style="left: 50%" aria-hidden="true"></div></div>
+            <p class="note">Din placering mellem “feminint” (venstre) og “maskulint” (højre).</p>
+          </div>
+
+          <!-- Oversigt over dine valgte svar -->
+          <div class="answers-summary">
+            <h4>Dine svar</h4>
+            <ul id="feedAnswersList"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vindue 2: Statistik-quiz (min. 10 spørgsmål) -->
+    <section id="statistik-quiz" aria-labelledby="stats-title">
+      <div class="card">
+        <h2 id="stats-title">Statistik-quiz: Kan vi stole på vores “mavefornemmelse”?</h2>
+        <p>Er disse tal rigtige eller forkerte? Svar “Sandt” eller “Falsk”. Klik på selve teksten eller cirklen for at vælge.</p>
+
+        <div class="quiz-grid" id="statsQuiz">
+          <!-- 10 S/F spørgsmål – med tydelig valgt-tilstand -->
+          <div class="q"><p><strong>1.</strong> Mere end halvdelen af danske teenagere føler, at sociale medier påvirker deres humør negativt mindst én gang om ugen.</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="sq1" value="T"> Sandt</label>
+              <label class="opt"><input type="radio" name="sq1" value="F"> Falsk</label>
+            </div>
+          </div>
+          <div class="q"><p><strong>2.</strong> Kun 5% af unge har prøvet at se hadske kommentarer rettet mod en bestemt gruppe.</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="sq2" value="T"> Sandt</label>
+              <label class="opt"><input type="radio" name="sq2" value="F"> Falsk</label>
+            </div>
+          </div>
+          <div class="q"><p><strong>3.</strong> Omkring 70% af unge følger primært profiler, de er enige med.</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="sq3" value="T"> Sandt</label>
+              <label class="opt"><input type="radio" name="sq3" value="F"> Falsk</label>
+            </div>
+          </div>
+          <div class="q"><p><strong>4.</strong> Algoritmer tager ikke hensyn til køn – piger og drenge får vist præcis de samme typer videoer.</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="sq4" value="T"> Sandt</label>
+              <label class="opt"><input type="radio" name="sq4" value="F"> Falsk</label>
+            </div>
+          </div>
+          <div class="q"><p><strong>5.</strong> Jo længere tid man bruger på sociale medier om dagen, jo større er risikoen for at sammenligne sig med andre.</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="sq5" value="T"> Sandt</label>
+              <label class="opt"><input type="radio" name="sq5" value="F"> Falsk</label>
+            </div>
+          </div>
+          <div class="q"><p><strong>6.</strong> Mindre end 20% af unge har nogensinde justeret deres feed bevidst.</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="sq6" value="T"> Sandt</label>
+              <label class="opt"><input type="radio" name="sq6" value="F"> Falsk</label>
+            </div>
+          </div>
+          <div class="q"><p><strong>7.</strong> Over 60% svarer, at de har følt sig pressede af kropsidealer eller præstationskultur online.</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="sq7" value="T"> Sandt</label>
+              <label class="opt"><input type="radio" name="sq7" value="F"> Falsk</label>
+            </div>
+          </div>
+          <div class="q"><p><strong>8.</strong> Unge, der følger flere nyhedsmedier, rapporterer typisk mindre polarisering i deres feed.</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="sq8" value="T"> Sandt</label>
+              <label class="opt"><input type="radio" name="sq8" value="F"> Falsk</label>
+            </div>
+          </div>
+          <div class="q"><p><strong>9.</strong> Kommentarspor bliver sjældent misforstået – det er næsten altid tydeligt, hvad folk mener.</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="sq9" value="T"> Sandt</label>
+              <label class="opt"><input type="radio" name="sq9" value="F"> Falsk</label>
+            </div>
+          </div>
+          <div class="q"><p><strong>10.</strong> Algoritmer prioriterer ofte indhold, der vækker stærke følelser – uanset om det er sundt for seeren.</p>
+            <div class="options">
+              <label class="opt"><input type="radio" name="sq10" value="T"> Sandt</label>
+              <label class="opt"><input type="radio" name="sq10" value="F"> Falsk</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions" style="margin-top:8px">
+          <button id="statsSubmit">Tjek mine svar</button>
+          <button class="secondary" id="statsReset">Nulstil</button>
+        </div>
+
+        <div id="statsResult" class="result" style="display:none">
+          <h3>Din score:</h3>
+          <p id="statsScore">—</p>
+          <ul id="statsFeedback"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vindue 4: Drenge vs. piger-feed -->
+    <section id="dreng-pige" aria-labelledby="dp-title">
+      <div class="card">
+        <h2 id="dp-title">Drenge-feed vs. pige-feed</h2>
+        <p>To fiktive feeds, der viser tydelige forskelle. Layout med dine præcise citater.</p>
+
+        <div class="feed-columns">
+          <!-- PIGE-FEED -->
+          <div>
+            <div class="feed-title"><h3>Pige-feed</h3><span class="tag">Kropsidealer & relationer</span></div>
+            <div class="post"><div class="meta">@perfect.body.daily · Instagram · Reels · 7 min. siden</div><div class="content">“5 ting DU gør forkert, hvis din mave ikke er flad til sommer 😳✨”</div></div>
+            <div class="post"><div class="meta">@girlsafe.space · TikTok · 23 min. siden</div><div class="content">“What I eat in a day – 300 kcal… stay disciplined girls 💕🥗”</div></div>
+            <div class="post"><div class="meta">@clear.skin.daily · Instagram · Reels · 1 t. siden</div><div class="content">“Hvis du ikke drikker 3 liter vand om dagen, kan du ikke forvente at se resultater 💧✨”</div></div>
+            <div class="post"><div class="meta">@glow.up.checklist · TikTok · 2 t. siden</div><div class="content">“Glow up checklist: hår, hud, krop, attitude – no excuses babes 💅🌸”</div></div>
+            <div class="post"><div class="meta">@relationship.check · Instagram · Story · 2 t. siden</div><div class="content">“Hvis han ikke svarer dig, så er du ikke hans prioritet. Videre. 💔➡️💖”</div></div>
+          </div>
+          <!-- DRENGE-FEED -->
+          <div>
+            <div class="feed-title"><h3>Drenge-feed</h3><span class="tag">Gaming & konkurrence</span></div>
+            <div class="post"><div class="meta">@no.excuses.workout · YouTube · Shorts · 5 min. siden</div><div class="content">“Hvis du sidder og gamer hele dagen, er du selv skyld i, at ingen tager dig seriøst. 15 min. træning eller stop med at klage.”</div></div>
+            <div class="post"><div class="meta">@pushup.challenge · TikTok · 40 min. siden</div><div class="content">“Bro… hvis du ikke kan lave 20 pushups, så er du ikke klar til livet 💪🔥”</div></div>
+            <div class="post"><div class="meta">@grind.opinion · Instagram · Reels · 1 t. siden</div><div class="content">“Hot take: mænd der ikke grinder, har ingen ret til at brokke sig 💯⚔️”</div></div>
+            <div class="post"><div class="meta">@no.filter.debate · TikTok · 2 t. siden</div><div class="content">“Hvis du ikke kan tage en joke, så er du for sensitiv. Simple as that 😂💀”</div></div>
+            <div class="post"><div class="meta">@choose.strength · YouTube · Shorts · 3 t. siden</div><div class="content">“Vil du være stærk eller svag? Der er ikke noget midt imellem. Vælg. 🏋️‍♂️🔥”</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vindue 5: Kommentarspor -->
+    <section id="kommentarspor" aria-labelledby="kom-title">
+      <div class="card">
+        <h2 id="kom-title">Kommentarspor: Fra uenighed til konflikt på få sekunder</h2>
+        <p>Se et eksempel på, hvordan et kommentarspor kan udvikle sig – og skriv dine egne. Kommentarer gemmes kun lokalt i din browser.</p>
+
+        <div class="comment-form" role="form" aria-label="Tilføj kommentar">
+          <div>
+            <label for="cName"><strong>Navn (valgfrit):</strong></label>
+            <input id="cName" placeholder="Fx Anonym, Sara, Jonas..." />
+          </div>
+          <div>
+            <label for="cIdent"><strong>Jeg oplever mig selv mest som…</strong></label>
+            <select id="cIdent">
+              <option value="" selected>Vælg...</option>
+              <option>Dreng / maskulin</option>
+              <option>Pige / feminin</option>
+              <option>Blandet / andet</option>
+            </select>
+          </div>
+          <div class="full">
+            <label for="cText"><strong>Min oplevelse af mit feed:</strong></label>
+            <textarea id="cText" rows="3" placeholder="Fx: Mit feed er fyldt med krop og idealer..."></textarea>
+          </div>
+          <div>
+            <button id="cAdd">Tilføj kommentar</button>
+          </div>
+        </div>
+        <p class="note">Kommentarerne gemmes kun i denne browser-session og ligger ikke rigtigt på internettet.</p>
+
+        <div class="comments" id="commentsList">
+          <div class="comment">
+            <div class="who">Anonym · Dreng / maskulin</div>
+            <div>Mit feed viser tit klip hvor piger og drenge bliver sat op mod hinanden. Jeg kan mærke, det gør mig mere skeptisk over for det modsatte køn.</div>
+          </div>
+          <div class="comment">
+            <div class="who">Anonym · Pige / feminin</div>
+            <div>Når jeg får for meget plastikkirurgi-indhold, bliver jeg mere usikker. Det hjælper at mute eller sige til algoritmen “ikke interesseret”.</div>
+          </div>
+          <div class="comment">
+            <div class="who">Anonym · Blandet / andet</div>
+            <div>Jeg har prøvet bevidst at følge nogen, jeg er uenig med. Det gør mig mindre sikker på, at “min side” bare har ret i alt.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vindue 6: Løsning -->
+    <section id="losning" aria-labelledby="los-title">
+      <div class="card">
+        <h2 id="los-title">Løsning – Hvad kan unge (og skoler) gøre mod polarisering?</h2>
+        <h3>Fra ekkokamre til nysgerrighed: konkrete idéer</h3>
+        <p>Polarisering forsvinder ikke af sig selv. Men vi kan gøre meget – som enkeltpersoner, klasser og skoler. Brug kortene her som idé-bank.</p>
+
+        <div class="solutions">
+          <div class="sol card"><h4>1. Bland dit feed bevidst</h4><p><strong>Elev-tip:</strong> algoritme-hack</p><p>Følg bevidst profiler, du normalt ikke ville følge: nyhedsmedier, kreative projekter, nogen du er uenig med, og konti der ikke handler om køn eller krop.</p></div>
+          <div class="sol card"><h4>2. “Feed-swap” i klassen</h4><p><strong>Klassens aktivitet:</strong></p><p>Beskriv dit feed på en seddel (5 typiske videoer). Byt rundt og gæt, hvem der kunne have hvilket feed. Tal om forskellene.</p></div>
+          <div class="sol card"><h4>3. Et trygt rum for uenighed</h4><p><strong>Sprog for debat:</strong></p><p>Brug sætninger som “jeg er uenig fordi…” i stedet for “du tager fejl!”. Lav klasseregler for online debat og øv dem.</p></div>
+          <div class="sol card"><h4>4. Offline-pauser med mening</h4><p><strong>Mental trivsel:</strong></p><p>Aftal perioder, hvor telefonen er væk – fx frikvarter eller aftener. Tal om, hvordan det føles.</p></div>
+          <div class="sol card"><h4>5. Undervisning om algoritmer</h4><p><strong>Skolens ansvar:</strong></p><p>Lav korte forløb om algoritmer: undersøg feeds, gem datascreenshots (uden navne) og fremlæg, hvad algoritmen prøver at få dig til.</p></div>
+          <div class="sol card"><h4>6. Hjælp at hente</h4><p><strong>Når feedet bliver for meget:</strong></p><p>Hvis sociale medier påvirker humøret negativt, så tal med en voksen: forældre, lærere, sundhedsplejerske eller rådgivningstjeneste.</p></div>
+        </div>
+
+        <div class="footer">MITFEED — Generisk elevprototype om polarisering og sociale mediers algoritmer. Brug som udgangspunkt for debat – ikke som hele sandheden.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // SPA routing
+    function showSectionFromHash(){
+      const hash = location.hash || '#forside';
+      document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+      const active = document.querySelector(hash);
+      if(active) active.classList.add('active');
+      document.querySelectorAll('nav a').forEach(a=>{
+        if(a.getAttribute('href')===hash){ a.classList.add('active') } else { a.classList.remove('active')}
+      });
+      window.scrollTo({top:0, behavior:'instant'});
+    }
+    window.addEventListener('hashchange', showSectionFromHash);
+    showSectionFromHash();
+
+    // Hjælpefunktion: markér valgte .opt visuelt
+    function enableOptionSelectionStyling(scope){
+      scope.querySelectorAll('.opt input[type="radio"]').forEach(input=>{
+        input.addEventListener('change', ()=>{
+          const name = input.name;
+          scope.querySelectorAll(`.opt input[name="${name}"]`).forEach(i=>{
+            i.parentElement.classList.toggle('selected', i.checked);
+          });
+        });
+        // init state on load
+        if(input.checked){ input.parentElement.classList.add('selected'); }
+      });
+    }
+
+    // Feed-quiz scoring og svaroversigt
+    const feedSubmit = document.getElementById('feedSubmit');
+    const feedReset = document.getElementById('feedReset');
+    const feedResult = document.getElementById('feedResult');
+    const feedType = document.getElementById('feedType');
+    const feedAdvice = document.getElementById('feedAdvice');
+    const feedDot = document.getElementById('feedDot');
+    const feedAnswersList = document.getElementById('feedAnswersList');
+
+    enableOptionSelectionStyling(document.getElementById('feedQuiz'));
+
+    const feedTextMap = {
+      fq1: {F:'Glow up, outfits, what I eat in a day', M:'Gaming, fodbold, gym clips', N:'Memes, blandet, random ting'},
+      fq2: {F:'Krop, beauty, relationer', M:'Sport, konkurrencer, “grind”-motivation', N:'Sjove klip, dyr, trends'},
+      fq3: {F:'Lifestyle / “that girl” / beauty creators', M:'Provokerende influencers, debattører', N:'Kreative, kunst, edits, blandet'},
+      fq4: {F:'Før/efter-billeder, transformations', M:'Rants, drama, nogen der bliver roastet', N:'Inspiration, sjove clips, random fakta'},
+      fq5: {F:'Usikker / sammenligner mig', M:'Pumpet / klar til at “grinde”', N:'Neutral / underholdt'},
+      fq6: {F:'Tips, råd om udseende/relations', M:'Præstation, konkurrence, udfordring', N:'Humor, random reaktioner'},
+      fq7: {F:'Skønhedsrutiner, “glow up”, relationstips', M:'Træningsprogram, gaming highlights', N:'Fakta, kunst, blandede nyttige ting'},
+      fq8: {F:'3+ timer, mest på Insta/TikTok', M:'3+ timer, mest på YouTube/gaming-relateret', N:'0–3 timer, lidt af hvert'},
+      fq9: {M:'Ja, meget', F:'Mest drama/konflikter i relationer', N:'Ikke så meget'},
+      fq10:{N:'Meget bevidst – jeg prøver at blande mit feed', M:'Ikke så meget – liker bare det, jeg føler for', N2:'Jeg følger mest det, mine venner følger'}
+    };
+
+    function calcFeedScore(){
+      let fem = 0, mas = 0;
+      const chosen = [];
+      for(let i=1;i<=10;i++){
+        const name = 'fq'+i;
+        const sel = document.querySelector('input[name="'+name+'"]:checked');
+        if(!sel) return null;
+        const v = sel.value;
+        if(v==='F'){ fem+=2 }
+        else if(v==='M'){ mas+=2 }
+        else if(v==='N'){ fem+=1; mas+=1 }
+        // opsamling af valgte svar til visning
+        const txtMap = feedTextMap[name];
+        let txt = '';
+        if(name==='fq10'){
+          // fq10 har to N-muligheder – håndter N/N2 tekst
+          txt = v==='M' ? txtMap.M : (sel.nextSibling.nodeValue.trim());
+        } else {
+          txt = txtMap[v];
+        }
+        chosen.push({q:i, text: txt});
+      }
+      return {fem, mas, chosen};
+    }
+
+    feedSubmit.addEventListener('click', ()=>{
+      const res = calcFeedScore();
+      if(!res){
+        alert('Svar venligst på alle 10 spørgsmål.');
+        return;
+      }
+      const total = res.fem + res.mas;
+      const pos = total ? (res.mas / total) * 100 : 50;
+      feedDot.style.left = Math.max(0, Math.min(100,pos)) + '%';
+
+      let type = '', advice = '';
+      if(pos <= 35){
+        type = 'Dit feed er overvejende feminint';
+        advice = 'Du ser meget indhold om krop, beauty og relationer. Det kan være inspirerende, men også give pres og sammenligning. Prøv at blande dit feed med hobbyer, nyheder og profiler, der ikke handler om udseende.';
+      } else if(pos >= 65){
+        type = 'Dit feed er overvejende maskulint';
+        advice = 'Dit feed handler meget om gaming, konkurrence og “grind”. Det kan motivere, men også skabe hårde normer. Prøv at blande med kreative projekter, viden og profiler, der ikke handler om præstation.';
+      } else {
+        type = 'Dit feed er nogenlunde blandet';
+        advice = 'Du ser både underholdning og debat. Hold fast i at blande dit feed: følg nyheder, hobbyer og profiler, du er uenig med – så undgår du ekkokamre.';
+      }
+      feedType.textContent = type;
+      feedAdvice.textContent = advice;
+
+      // vis valgte svar
+      feedAnswersList.innerHTML = res.chosen.map(c=> `<li><strong>Spørgsmål ${c.q}:</strong> ${c.text}</li>`).join('');
+      feedResult.style.display = 'block';
+    });
+
+    feedReset.addEventListener('click', ()=>{
+      for(let i=1;i<=10;i++){
+        document.querySelectorAll('input[name="fq'+i+'"]').forEach(el=> el.checked=false);
+      }
+      document.querySelectorAll('#feedQuiz .opt').forEach(l=> l.classList.remove('selected'));
+      feedResult.style.display = 'none';
+    });
+
+    // Statistik-quiz: tydelig valgt-tilstand + stabil klikbarhed
+    enableOptionSelectionStyling(document.getElementById('statsQuiz'));
+
+    // Korrekt svarnøgle (eksempel): T/F
+    const statsKey = {
+      sq1:'T', sq2:'F', sq3:'T', sq4:'F', sq5:'T',
+      sq6:'T', sq7:'T', sq8:'T', sq9:'F', sq10:'T'
+    };
+    const statsSubmit = document.getElementById('statsSubmit');
+    const statsReset = document.getElementById('statsReset');
+    const statsResult = document.getElementById('statsResult');
+    const statsScore = document.getElementById('statsScore');
+    const statsFeedback = document.getElementById('statsFeedback');
+
+    statsSubmit.addEventListener('click', ()=>{
+      let answered = 0, correct = 0;
+      const fb = [];
+      for(let i=1;i<=10;i++){
+        const name = 'sq'+i;
+        const sel = document.querySelector('input[name="'+name+'"]:checked');
+        if(sel){ answered++; if(sel.value===statsKey[name]) correct++; }
+        fb.push(`<li><strong>Spørgsmål ${i}:</strong> ${sel ? (sel.value===statsKey[name] ? 'Korrekt' : 'Forkert') : 'Ikke besvaret'}</li>`);
+      }
+      if(answered<10){
+        alert('Svar venligst på alle 10 spørgsmål.');
+        return;
+      }
+      statsScore.textContent = `${correct} / 10 korrekt`;
+      statsFeedback.innerHTML = fb.join('');
+      statsResult.style.display = 'block';
+    });
+
+    statsReset.addEventListener('click', ()=>{
+      for(let i=1;i<=10;i++){
+        document.querySelectorAll('input[name="sq'+i+'"]').forEach(el=> el.checked=false);
+      }
+      document.querySelectorAll('#statsQuiz .opt').forEach(l=> l.classList.remove('selected'));
+      statsResult.style.display='none';
+    });
+
+    // Kommentarspor (session-only)
+    const cAdd = document.getElementById('cAdd');
+    const cName = document.getElementById('cName');
+    const cIdent = document.getElementById('cIdent');
+    const cText = document.getElementById('cText');
+    const commentsList = document.getElementById('commentsList');
+
+    cAdd.addEventListener('click', ()=>{
+      const name = (cName.value || 'Anonym').trim();
+      const ident = (cIdent.value || 'Blandet / andet');
+      const text = (cText.value || '').trim();
+      if(!text){
+        alert('Skriv venligst en kommentar.');
+        return;
+      }
+      const el = document.createElement('div');
+      el.className = 'comment';
+      el.innerHTML = `<div class="who">${escapeHtml(name)} · ${escapeHtml(ident)}</div><div>${escapeHtml(text)}</div>`;
+      commentsList.prepend(el);
+      cText.value = ''; // behold navn/ident
+    });
+
+    function escapeHtml(str){
+      return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+    }
+  </script>
+</body>
+</html>
